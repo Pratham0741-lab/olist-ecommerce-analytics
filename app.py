@@ -3,14 +3,17 @@
 Pages: Revenue & trends, Delivery & satisfaction, Sellers & customers,
 Cohort retention. KPI tiles and charts run the named queries in queries.sql
 (the same ones analysis.ipynb uses), plus two small extra queries below, against
-data/olist.db. Run analysis.ipynb first to build the database.
+data/olist_app.db: a small copy of the database that analysis.ipynb builds. Git tracks it
+gzip-compressed (data/olist_app.db.gz); the app unpacks it on first start.
 
 Run: streamlit run app.py
 """
 
 from __future__ import annotations
 
+import gzip
 import re
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -19,8 +22,13 @@ import plotly.express as px
 import streamlit as st
 
 HERE = Path(__file__).resolve().parent
-DB_PATH = HERE / "data" / "olist.db"
+DB_PATH = HERE / "data" / "olist_app.db"  # small copy built by analysis.ipynb (Part 3)
+DB_GZ = HERE / "data" / "olist_app.db.gz"  # the committed, compressed version of it
 QUERY_FILE = HERE / "queries.sql"
+
+if not DB_PATH.exists() and DB_GZ.exists():
+    with gzip.open(DB_GZ, "rb") as f_in, open(DB_PATH, "wb") as f_out:
+        shutil.copyfileobj(f_in, f_out)
 
 st.set_page_config(page_title="Olist analytics", layout="wide")
 
@@ -284,7 +292,7 @@ def page_cohorts() -> None:
 
 
 if not DB_PATH.exists():
-    st.error("Database not found. Run analysis.ipynb first to build data/olist.db.")
+    st.error("Database not found. Run analysis.ipynb first to build data/olist_app.db.")
     st.stop()
 
 nav = st.navigation(

@@ -1,4 +1,7 @@
 .venv/
-data/
 .ipynb_checkpoints/
 __pycache__/
+
+# data/ holds the raw Kaggle CSVs and generated files; only what app.py reads is committed.
+data/*
+!data/olist_app.db.gz

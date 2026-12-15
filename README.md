@@ -110,3 +110,5 @@ Then start the app:
 ```bash
 streamlit run app.py
 ```
+
+The files the app reads are committed (`data/olist_app.db.gz`, a 13 MB compressed copy of the database with only the tables and columns the dashboard queries use; the app unpacks it on first start), so it also runs on Streamlit Community Cloud without the raw data. Point it at `app.py`.
