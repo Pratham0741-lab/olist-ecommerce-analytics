@@ -1,5 +1,7 @@
 # Olist e-commerce analytics
 
+**Live dashboard:** https://olist-ecommerce-dashboard-p0741.streamlit.app (Streamlit Community Cloud; if it has been idle, the first load takes about a minute to wake up)
+
 SQL analysis and a 4-page Streamlit dashboard built on ~99k real orders from Olist, a Brazilian marketplace. The aim is to answer questions a marketplace manager would act on: where revenue comes from, what delivery delays do to customer reviews, which sellers drag ratings down, and how many customers come back.
 
 ## Problem
