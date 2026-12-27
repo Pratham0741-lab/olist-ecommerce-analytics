@@ -1,0 +1,76 @@
+# Opens the three portfolio apps in a real browser every 6 hours. Streamlit Community Cloud puts an app
+# to sleep after 12 hours without a visitor, and plain HTTP requests don't count as visits.
+# To stop it: delete this file, or disable the workflow in the repo's Actions tab.
+name: Keep apps awake
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/keep-awake.yml"]
+
+permissions: {}
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install browser
+        run: |
+          pip install playwright==1.66.1
+          playwright install --with-deps chromium
+      - name: Visit each app
+        shell: python
+        run: |
+          import os
+          import re
+          import sys
+          import time
+
+          from playwright.sync_api import sync_playwright
+
+          # App address -> heading that proves the app itself loaded.
+          APPS = {
+              "https://olist-ecommerce-dashboard-p0741.streamlit.app": "Revenue and trends",
+              "https://telco-churn-whatif-p0741.streamlit.app": "Churn what-if explorer",
+              "https://retail-recommender-p0741.streamlit.app": "Segment-aware product recommender",
+          }
+
+
+          def visit(browser, url, heading, limit=240):
+              """Open the app, press the wake button if it is asleep, and wait for its heading."""
+              page = browser.new_page()
+              try:
+                  page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+                  woke, end = False, time.time() + limit
+                  while time.time() < end:
+                      for frame in page.frames:  # the app runs inside a frame
+                          if frame.get_by_role("heading", name=heading).count():
+                              page.wait_for_timeout(5_000)
+                              return "woken up" if woke else "already awake"
+                      button = page.get_by_role("button", name=re.compile("get this app back up", re.I))
+                      if not woke and button.count():
+                          button.first.click()
+                          woke = True
+                      page.wait_for_timeout(2_000)
+                  raise TimeoutError(f"heading not found after {limit}s")
+              finally:
+                  page.close()
+
+
+          failed = False
+          with sync_playwright() as p:
+              browser = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL"))
+              for url, heading in APPS.items():
+                  try:
+                      print(f"{url}: {visit(browser, url, heading)}", flush=True)
+                  except Exception as err:
+                      failed = True
+                      print(f"{url}: FAILED ({err})", flush=True)
+              browser.close()
+          sys.exit(failed)
